@@ -28,6 +28,31 @@ export const getUISettings = (state: ReturnType<typeof appStore.getState>): Sect
             value: uiPreferences.windowControlHeight,
             onChange: (windowControlHeight) => state.setUIPreferences({ windowControlHeight }),
           },
+          {
+            id: "winui-caption-buttons",
+            type: "Toggle",
+            label: "WinUI Window Buttons (Experimental)",
+            tippy:
+              "Replaces Spotify's dark minimize, maximize and close buttons with WinUI 3 ones. If Spotify refuses a button press, Spotify's own buttons come back automatically.",
+            visible: () => isWindows(),
+            isChecked: uiPreferences.winuiCaptionButtons,
+            onChange: (winuiCaptionButtons) => state.setUIPreferences({ winuiCaptionButtons }),
+          },
+        ],
+      },
+      {
+        id: "winui",
+        groupName: "WinUI 3",
+        components: [
+          {
+            id: "winui-style",
+            type: "Toggle",
+            label: "WinUI 3 Style",
+            tippy:
+              "Compact 48px top bar with subtle 32px buttons, a WinUI search box, 8px panel corners and light mode color fixes.",
+            isChecked: uiPreferences.winuiStyle,
+            onChange: (winuiStyle) => state.setUIPreferences({ winuiStyle }),
+          },
         ],
       },
       {

@@ -247,3 +247,61 @@ main.T0fKO6B7LQSCE_VaSM1P > section {
     }
   }
 }
+
+/* ========== Light mode fixes (fork) ==========
+   Lucid's light mode inherited several dark-only values: white hover tints and icons that vanish
+   on light surfaces, pale red/orange/blue status text, and backdrop filters that darken to 70-90%
+   brightness and turn light panels muddy grey. */
+:root:root[theme="light"]:not(#\#):not(#\#):not(#\#) {
+  --header-filters: blur(32px) saturate(1.5) brightness(1);
+
+  .encore-dark-theme,
+  .encore-light-theme,
+  .encore-light-theme .encore-base-set,
+  .encore-dark-theme .encore-base-set {
+    --background-tinted-base: rgba(0, 0, 0, 0.06);
+    --background-tinted-highlight: rgba(0, 0, 0, 0.09);
+    --background-tinted-press: rgba(0, 0, 0, 0.045);
+    --text-negative: #c42b1c;
+    --text-warning: #9d5d00;
+    --text-announcement: var(--clr-primary);
+    --essential-base: var(--clr-on-surface);
+    --essential-negative: #c42b1c;
+    --essential-warning: #9d5d00;
+    --essential-announcement: var(--clr-primary);
+    --decorative-base: var(--clr-on-surface);
+  }
+
+  .Root__nav-bar,
+  .library-auto-hide #Desktop_LeftSidebar_Id,
+  .library-auto-hide .Root__nav-bar {
+    --lib-bar-darkness: 1;
+  }
+
+  [data-right-sidebar-hidden="true"] .TkqXOzhmCCuE6YI3hlgA.Root__nav-bar,
+  [data-right-sidebar-hidden="true"] .TkqXOzhmCCuE6YI3hlgA {
+    backdrop-filter: blur(32px);
+  }
+
+  .BEeVmHj340c0PYHe:before,
+  .mdMUqcSHFw1lZIcYEblu:before,
+  #sleep-timer-menu > div:before,
+  #sesh-stats-overlay:before {
+    -webkit-backdrop-filter: blur(2rem) saturate(1.5);
+    backdrop-filter: blur(2rem) saturate(1.5);
+  }
+
+  /* Podcast and episode cards mixed the accent with white, which is unreadable on white. */
+  .FP_XXx0FMQPJEu3WzfpM,
+  .laOEpXn67bgflATz {
+    --icon-color: color-mix(in oklab, rgb(var(--accent-color)) 70%, black 100%);
+  }
+
+  /* Lucid's own tooltips were dark glass with white text in both themes. */
+  .tooltip-content {
+    background-color: rgba(252, 252, 252, 0.96);
+    color: rgba(0, 0, 0, 0.8956);
+    border: 1px solid rgba(0, 0, 0, 0.0578);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
+  }
+}

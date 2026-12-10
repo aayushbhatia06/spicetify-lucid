@@ -3,6 +3,7 @@
 @use "keyframes.scss";
 @use "player.scss";
 @use "icons.scss";
+@use "sass:meta";
 
 :root {
   --header-filters: blur(32px) saturate(1.5) brightness(0.7);
@@ -1323,3 +1324,6 @@ button {
 .Root__cinema-view div[data-overlayscrollbars-initialize] {
   backdrop-filter: blur(32px);
 }
+
+/* WinUI 3 style (fork), loaded last so it wins ties with the rules above */
+@include meta.load-css("winui.scss");

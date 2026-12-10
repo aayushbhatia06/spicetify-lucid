@@ -51,21 +51,33 @@ html[dir="rtl"] .transparent-controls { left: 0; right: inherit; }
 .transparent-controls.hide-transparent-controls { display: none; content: none; }`;
 }
 
+// Each channel is tried on its own: newer Spotify builds reject the legacy Cosmos message, and
+// one rejection used to skip the rest, so the window-control backdrop was never mounted.
 async function updateTitlebarHeight(height: number) {
   const msg = { height };
-  await Spicetify?.Platform?.ControlMessageAPI?._updateUiClient?.updateTitlebarHeight(msg);
-  await Spicetify?.Platform?.UpdateAPI?._updateUiClient?.updateTitlebarHeight(msg);
-  await Spicetify.CosmosAsync.post("sp://messages/v1/container/control", {
-    type: "update_titlebar",
-    height: `${height}px`,
-  });
+  const attempts: Array<() => Promise<unknown> | undefined> = [
+    () => Spicetify?.Platform?.ControlMessageAPI?._updateUiClient?.updateTitlebarHeight(msg),
+    () => Spicetify?.Platform?.UpdateAPI?._updateUiClient?.updateTitlebarHeight(msg),
+    () =>
+      Spicetify.CosmosAsync.post("sp://messages/v1/container/control", {
+        type: "update_titlebar",
+        height: `${height}px`,
+      }),
+  ];
+  for (const attempt of attempts) {
+    try {
+      await attempt();
+    } catch (error) {
+      console.debug("[Lucid] updateTitlebarHeight channel failed", error);
+    }
+  }
 }
 
 export default function setControls(
   height = appStore.getState().uiPreferences.windowControlHeight,
 ) {
   if (!isWindows()) return;
-  updateTitlebarHeight(height).then(() => mountTransparentWindowControls(height));
+  updateTitlebarHeight(height).finally(() => mountTransparentWindowControls(height));
 }
 setControls();
 

@@ -1,5 +1,6 @@
 import setBackground from "@/features/setBackground.tsx";
 import setBodyClasses from "@/features/setBodyClasses.ts";
+import setCaptionButtons from "@/features/setCaptionButtons.ts";
 import setColors from "@/features/setColors.ts";
 import setControls from "@/features/setControls.ts";
 import setGlobalNav from "@/features/setGlobalNav.ts";
@@ -39,6 +40,7 @@ function main() {
 
   // Initialize features
   if (!isLinux()) setControls();
+  setCaptionButtons();
   setUIPreferences();
   setColors();
   setBackground();

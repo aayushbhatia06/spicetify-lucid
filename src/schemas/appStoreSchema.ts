@@ -62,6 +62,9 @@ export const UIPreferencesSchema = z.object({
     min: 0,
     max: 1024,
   }),
+  // Optional so configs exported before these settings existed still import.
+  winuiStyle: z.boolean().optional(),
+  winuiCaptionButtons: z.boolean().optional(),
 });
 
 export const UnderMainViewStateSchema = z.object({

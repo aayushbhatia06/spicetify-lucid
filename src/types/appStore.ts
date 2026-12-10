@@ -68,6 +68,11 @@ export type UIPreferencesState = {
   border: BorderState;
 
   windowControlHeight: number;
+
+  /** WinUI 3 look: compact 48px top bar, subtle buttons, 8px panels, light mode fixes. */
+  winuiStyle: boolean;
+  /** Windows only: replace Spotify's dark window buttons with WinUI caption buttons (experimental). */
+  winuiCaptionButtons: boolean;
 };
 
 type UnderMainViewTypes = Stringify<"default" | "playing" | "custom-img" | "custom-color" | "none">;

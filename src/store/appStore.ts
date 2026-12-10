@@ -71,6 +71,8 @@ export const DEFAULT_STATE: AppState = {
   },
   uiPreferences: {
     windowControlHeight: 64,
+    winuiStyle: true,
+    winuiCaptionButtons: false,
     bodyFont: DEFAULT_FONT,
     titleFont: DEFAULT_FONT,
     border: {

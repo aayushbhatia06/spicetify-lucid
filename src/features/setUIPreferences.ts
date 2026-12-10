@@ -5,6 +5,7 @@ import { getFontUrl, injectFontLink } from "@/utils/font.ts";
 export default function setUIPreferences(uiPreferences = appStore.getState().uiPreferences) {
   setFonts(uiPreferences);
   setBorders(uiPreferences.border);
+  document.body.classList.toggle("lucid-winui", uiPreferences.winuiStyle !== false);
 }
 
 appStore.subscribe((state) => state.uiPreferences, setUIPreferences);

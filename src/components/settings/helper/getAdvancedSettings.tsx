@@ -62,7 +62,8 @@ export const getAdvancedSettings = (state: ReturnType<typeof appStore.getState>)
                 const result = AppStateSchema.safeParse(parsed);
 
                 if (result.success) {
-                  state.importConfig(result.data);
+                  // importConfig merges onto DEFAULT_STATE, so optional fields fall back to defaults.
+                  state.importConfig(result.data as Parameters<typeof state.importConfig>[0]);
                   showNotification({
                     id: "import-success",
                     message: "Settings imported successfully!",
