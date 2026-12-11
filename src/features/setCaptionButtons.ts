@@ -14,9 +14,14 @@ import { showNotification } from "@/utils/showNotification.tsx";
  * Spotify's own web code only subscribes to DesktopWindowState, so Set and Close are checked at
  * runtime: if a call throws or the window state does not change, the native buttons come back and
  * the setting turns itself off.
+ *
+ * Hiding the native titlebar also hides Spotify's native "..." app menu, which web code cannot
+ * open, so a small WinUI menu with its useful commands takes its place in the same spot.
  */
 
 const WINDOW_STATE_SERVICE = "spotify.desktop.window_state_esperanto.proto.DesktopWindowState";
+const ZOOM_SERVICE = "spotify.desktop.zoom_esperanto.proto.DesktopZoom";
+const LIFECYCLE_SERVICE = "spotify.desktop.lifecycle_esperanto.proto.DesktopLifecycle";
 const STATE = { NORMAL: 1, MAXIMIZED: 2, MINIMIZED: 3, HIDDEN: 4 } as const;
 const VERIFY_DELAY_MS = 450;
 const CALL_TIMEOUT_MS = 1500;
@@ -55,10 +60,21 @@ function withTimeout<T>(promise: Promise<T>, ms = CALL_TIMEOUT_MS): Promise<T> {
   });
 }
 
-async function callWindowService(method: string, payload: Uint8Array = new Uint8Array(0)) {
+/** Calls a desktop esperanto service. timeoutMs null waits forever (restart and quit never reply). */
+async function callService(
+  service: string,
+  method: string,
+  payload: Uint8Array = new Uint8Array(0),
+  timeoutMs: number | null = CALL_TIMEOUT_MS,
+) {
   const transport = getUpdateUiClient()?.transport;
-  if (!transport?.callSingle) throw new Error("Spotify window transport not found");
-  return withTimeout(transport.callSingle({ service: WINDOW_STATE_SERVICE, method, payload }));
+  if (!transport?.callSingle) throw new Error("Spotify desktop transport not found");
+  const call = transport.callSingle({ service, method, payload });
+  return timeoutMs === null ? call : withTimeout(call, timeoutMs);
+}
+
+async function callWindowService(method: string, payload: Uint8Array = new Uint8Array(0)) {
+  return callService(WINDOW_STATE_SERVICE, method, payload);
 }
 
 function toBytes(response: unknown): Uint8Array | null {
@@ -184,6 +200,229 @@ function onFocusChange() {
   document.body.classList.toggle("lucid-window-inactive", !document.hasFocus());
 }
 
+/* ---------- Glyph contrast: white glyphs when a dark view (full screen lyrics, cinema) is under them ---------- */
+
+/** Perceived lightness (0 to 1) and alpha of a computed CSS colour, or null if it is not readable. */
+function readColor(value: string): { lightness: number; alpha: number } | null {
+  const fromRgb = (r: number, g: number, b: number, alpha: number) => {
+    const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    const lightness = y > 0.008856 ? (116 * Math.cbrt(y) - 16) / 100 : (903.3 * y) / 100;
+    return [r, g, b, alpha].some(Number.isNaN) ? null : { lightness, alpha };
+  };
+  const numbers = (text: string) => text.split(/[\s,/]+/).filter(Boolean).map(Number.parseFloat);
+  const trimmed = value.trim();
+  let match = trimmed.match(/^rgba?\(([^)]+)\)$/);
+  if (match) {
+    const [r, g, b, alpha = 1] = numbers(match[1]);
+    return fromRgb(r / 255, g / 255, b / 255, alpha);
+  }
+  match = trimmed.match(/^color\(srgb\s+([^)]+)\)$/);
+  if (match) {
+    const [r, g, b, alpha = 1] = numbers(match[1]);
+    return fromRgb(r, g, b, alpha);
+  }
+  match = trimmed.match(/^okl(?:ab|ch)\(([^)]+)\)$/);
+  if (match) {
+    const parts = match[1].split(/[\s/]+/).filter(Boolean);
+    const lightness = Number.parseFloat(parts[0]) / (parts[0].endsWith("%") ? 100 : 1);
+    const alpha = parts.length > 3 ? Number.parseFloat(parts[3]) : 1;
+    return Number.isNaN(lightness) || Number.isNaN(alpha) ? null : { lightness, alpha };
+  }
+  return null;
+}
+
+/** The first mostly opaque background under the buttons, or null when it is a photo or unknown. */
+function surfaceUnderButtons(): "dark" | "light" | null {
+  if (!container) return null;
+  const rect = container.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const elements = document.elementsFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+  for (const element of elements) {
+    if (container.contains(element)) continue;
+    const style = getComputedStyle(element);
+    const color = readColor(style.backgroundColor);
+    if (color && color.alpha >= 0.5) return color.lightness < 0.5 ? "dark" : "light";
+    if (style.backgroundImage.includes("url(") && !element.matches("html, body")) return null;
+  }
+  return null;
+}
+
+function updateCaptionContrast() {
+  if (!container) return;
+  const themeIsDark = document.documentElement.getAttribute("theme") === "dark";
+  const surface = surfaceUnderButtons() ?? (themeIsDark ? "dark" : "light");
+  container.classList.toggle("lucid-on-dark", surface === "dark");
+}
+
+/* ---------- App menu: stands in for Spotify's native "..." menu, hidden with the titlebar ---------- */
+
+const MENU_GLYPH = "\uE712"; // Segoe Fluent Icons "More"
+
+type MenuEntry = { label: string; run: () => unknown } | "separator";
+
+const MENU_ENTRIES: MenuEntry[] = [
+  {
+    label: "Settings",
+    run: () => {
+      const history = (Spicetify?.Platform as unknown as { History?: { push: (path: string) => void } })
+        ?.History;
+      if (!history) throw new Error("History not available");
+      history.push("/preferences");
+    },
+  },
+  "separator",
+  { label: "Zoom in", run: () => callService(ZOOM_SERVICE, "ZoomIn") },
+  { label: "Zoom out", run: () => callService(ZOOM_SERVICE, "ZoomOut") },
+  "separator",
+  { label: "Restart Spotify", run: () => callService(LIFECYCLE_SERVICE, "Restart", undefined, null) },
+  { label: "Quit Spotify", run: () => callService(LIFECYCLE_SERVICE, "Shutdown", undefined, null) },
+];
+
+let menuButton: HTMLButtonElement | null = null;
+let menu: HTMLDivElement | null = null;
+
+function closeMenu(focusButton = false) {
+  if (!menu) return;
+  menu.remove();
+  menu = null;
+  menuButton?.setAttribute("aria-expanded", "false");
+  document.removeEventListener("pointerdown", onOutsidePointer, true);
+  document.removeEventListener("keydown", onMenuKey, true);
+  window.removeEventListener("blur", onMenuWindowBlur);
+  window.removeEventListener("resize", onMenuWindowBlur);
+  if (focusButton) menuButton?.focus();
+}
+
+function onMenuWindowBlur() {
+  closeMenu();
+}
+
+function onOutsidePointer(event: PointerEvent) {
+  const target = event.target as Node | null;
+  if (target && (menu?.contains(target) || menuButton?.contains(target))) return;
+  closeMenu();
+}
+
+function onMenuKey(event: KeyboardEvent) {
+  if (!menu) return;
+  const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+  const index = items.indexOf(document.activeElement as HTMLButtonElement);
+  if (event.key === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeMenu(true);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    event.stopPropagation();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    const next =
+      index < 0 ? (step > 0 ? 0 : items.length - 1) : (index + step + items.length) % items.length;
+    items[next]?.focus();
+  } else if (event.key === "Tab") {
+    closeMenu();
+  }
+}
+
+function openMenu() {
+  if (!menuButton) return;
+  closeMenu();
+  const flyout = document.createElement("div");
+  flyout.id = "lucid-app-menu";
+  flyout.setAttribute("role", "menu");
+  flyout.setAttribute("aria-label", "Spotify menu");
+  for (const entry of MENU_ENTRIES) {
+    if (entry === "separator") {
+      const separator = document.createElement("div");
+      separator.className = "lucid-app-menu-separator";
+      separator.setAttribute("role", "separator");
+      flyout.append(separator);
+      continue;
+    }
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "lucid-app-menu-item";
+    item.setAttribute("role", "menuitem");
+    item.tabIndex = -1;
+    item.textContent = entry.label;
+    item.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      closeMenu();
+      try {
+        await entry.run();
+      } catch (error) {
+        console.warn(`[Lucid] app menu "${entry.label}" failed`, error);
+        showNotification({
+          id: "lucid-app-menu-error",
+          message: `${entry.label} did not work.`,
+          isError: true,
+          timeout: 4000,
+        });
+      }
+    });
+    flyout.append(item);
+  }
+  const rect = menuButton.getBoundingClientRect();
+  flyout.style.top = `${Math.round(rect.bottom + 4)}px`;
+  if (document.documentElement.dir === "rtl") {
+    flyout.style.right = `${Math.round(window.innerWidth - rect.right)}px`;
+  } else {
+    flyout.style.left = `${Math.round(rect.left)}px`;
+  }
+  document.body.append(flyout);
+  menu = flyout;
+  menuButton.setAttribute("aria-expanded", "true");
+  document.addEventListener("pointerdown", onOutsidePointer, true);
+  document.addEventListener("keydown", onMenuKey, true);
+  window.addEventListener("blur", onMenuWindowBlur);
+  window.addEventListener("resize", onMenuWindowBlur);
+  flyout.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+}
+
+/** Puts the menu button in the spacer Spotify keeps for its native menu (re-added if React remounts it). */
+function ensureMenuButton() {
+  const spacer = document.querySelector<HTMLElement>(".main-globalNav-historyButtonsSpacer");
+  if (!spacer) return;
+  if (!menuButton) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "lucid-app-menu-button";
+    button.title = "More";
+    button.setAttribute("aria-label", "Menu");
+    button.setAttribute("aria-haspopup", "menu");
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = MENU_GLYPH;
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (menu) closeMenu();
+      else openMenu();
+    });
+    menuButton = button;
+  }
+  if (menuButton.parentElement !== spacer) spacer.append(menuButton);
+}
+
+/* ---------- Upkeep while mounted ---------- */
+
+let tickTimer: ReturnType<typeof setInterval> | undefined;
+let tickFrame = 0;
+let bodyObserver: MutationObserver | null = null;
+
+function tick() {
+  if (document.hidden) return;
+  updateCaptionContrast();
+  ensureMenuButton();
+}
+
+function scheduleTick() {
+  if (tickFrame) return;
+  tickFrame = requestAnimationFrame(() => {
+    tickFrame = 0;
+    tick();
+  });
+}
+
 function mountButtons() {
   if (container) return;
   container = document.createElement("div");
@@ -224,9 +463,23 @@ function mountButtons() {
   window.addEventListener("focus", onFocusChange);
   window.addEventListener("blur", onFocusChange);
   onFocusChange();
+
+  // Views that cover the window (full screen lyrics, cinema) mount straight under body.
+  bodyObserver = new MutationObserver(scheduleTick);
+  bodyObserver.observe(document.body, { childList: true });
+  tickTimer = setInterval(tick, 1000);
+  tick();
 }
 
 function unmountButtons() {
+  closeMenu();
+  menuButton?.remove();
+  menuButton = null;
+  clearInterval(tickTimer);
+  cancelAnimationFrame(tickFrame);
+  tickFrame = 0;
+  bodyObserver?.disconnect();
+  bodyObserver = null;
   container?.remove();
   container = null;
   maximizeButton = null;

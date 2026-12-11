@@ -363,8 +363,10 @@ main.T0fKO6B7LQSCE_VaSM1P > section {
     --decorative-subdued: #ffffff21;
   }
 
-  /* Context menus: Spotify's menu animation stops the backdrop blur from working, so the
-     "acrylic" showed the page through it unblurred. WinUI's no-blur fallback is solid #f9f9f9. */
+  /* Menus: Spotify 1.3 draws every menu (right click, account) as .yp9K_GG6MgsoxKPtPMPE, which
+     Lucid never styled, so it kept the 50% see-through card colour. Solid #f9f9f9 is WinUI's
+     menu colour without acrylic. */
+  .yp9K_GG6MgsoxKPtPMPE,
   .wlb3dYO07PZuYfmNfmkS,
   .DquSH3YjnaIIXMZiOvwA,
   .main-contextMenu-menu,
@@ -401,10 +403,56 @@ main.T0fKO6B7LQSCE_VaSM1P > section {
     color: #fff;
   }
 
-  /* The "..." app menu is drawn by Spotify itself in white, so give it a backing chip. */
-  .main-globalNav-historyButtonsSpacer {
+  /* The "..." app menu is drawn by Spotify itself in white, so give it a backing chip. Not with
+     the WinUI window buttons: Spotify's menu is hidden then and Lucid draws its own. */
+  body:not(.lucid-caption-buttons) .main-globalNav-historyButtonsSpacer {
     background-color: rgba(0, 0, 0, 0.45);
     border-radius: 4px;
     outline: 4px solid rgba(0, 0, 0, 0.45);
+  }
+
+  /* Play and pause buttons that appear on artwork (library rows, pinned items) sit on a dark
+     scrim: white as in Spotify, not Lucid's dark icon colour (black on black). */
+  .AN5Yp3_RQTWvmVLyQCKt,
+  .QjzWvKkqmCLZmtWp3sCw .MjrNt1nNyUtNzOHcVOZj,
+  .o8Xdjoh5lvYs1hVmZsIv {
+    color: #fff;
+    --spice-text: #fff;
+    --text-base: #fff;
+    --text-subdued: #fff;
+    --text-bright-accent: #fff;
+    --essential-base: #fff;
+    --essential-bright-accent: #fff;
+
+    svg {
+      fill: currentColor;
+      color: #fff;
+    }
+  }
+
+  /* Home cards drawn over a photo or video ("Made for you" mixes): white text, as in Spotify. */
+  .iz0YLr43jlOJoSEPGWrX {
+    color: #fff;
+    --text-base: #fff;
+    --text-subdued: rgba(255, 255, 255, 0.72);
+    --text-bright-accent: #fff;
+    --essential-base: #fff;
+    --essential-subdued: rgba(255, 255, 255, 0.72);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Spotify's artwork shadows are 50% black spread over 60px: fine on black, a grey smudge on
+     a light page. WinUI keeps shadows small and soft. */
+  .x-entityImage-imageContainer {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  }
+
+  .main-entityHeader-shadow {
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  }
+
+  .main-cardImage-imageWrapper,
+  .view-homeShortcutsGrid-shortcut .view-homeShortcutsGrid-imageWrapper {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   }
 }

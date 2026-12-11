@@ -68,7 +68,9 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
     top: 48px !important;
   }
 
-  /* ---------- Context menus: WinUI flyout shape ---------- */
+  /* ---------- Context menus: WinUI flyout shape ----------
+     .yp9K_GG6MgsoxKPtPMPE is the menu list in Spotify 1.3 (right click and account menus). */
+  .yp9K_GG6MgsoxKPtPMPE,
   .wlb3dYO07PZuYfmNfmkS,
   .DquSH3YjnaIIXMZiOvwA,
   .main-contextMenu-menu,
@@ -84,11 +86,57 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
     border-radius: 4px;
   }
 
+  .yp9K_GG6MgsoxKPtPMPE .main-contextMenu-menuItemButton {
+    min-height: 36px;
+    padding-block: 0;
+  }
+
+  /* ---------- Cards: WinUI grid items, no fill until hover ----------
+     Spotify's shelves have no gap between cards, so Lucid's filled, bordered cards touched,
+     showed their uneven heights and left a half-width box behind "Picked for you". */
+  .main-card-card,
+  .mXNT9H2GU7lDW4cGx0q1,
+  .JYoTSXH6KEr_MIwisdZi,
+  .e9iXRrRXf6MAlkmd8J0s,
+  .gmNQCzeK5b2wiebA87rg,
+  .main-card-cardContainer {
+    border-color: transparent;
+    background-color: transparent;
+    transition: background-color 83ms linear;
+
+    &:hover {
+      border-color: transparent;
+      background-color: var(--w-subtle-hover);
+    }
+
+    &:active {
+      background-color: var(--w-subtle-press);
+    }
+  }
+
+  /* ---------- Next song card: Lucid's marquee sat 2px left of the clipped track info,
+     cutting off the first letter ("Playing" showed as "laying"). ---------- */
+  .next-playing-card .marquee-container {
+    margin-inline-start: -6px;
+  }
+
   /* ---------- "Playing on <device>": compact, and the library list can scroll past it ---------- */
   .main-connectBar-connectBar {
     --height: 28px;
     border-radius: 4px;
     font-size: 13px;
+    transition: opacity 83ms linear;
+
+    &:hover {
+      opacity: 0.9;
+    }
+
+    /* Hovering turned the device name the pill's own colour (only the underline showed). */
+    .main-connectBar-textButton,
+    .main-connectBar-textButton * {
+      color: inherit !important;
+      text-decoration: none !important;
+    }
   }
 
   /* ---------- Top bar: 48px tall, 32px controls ---------- */
@@ -185,8 +233,32 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
       max-height: 32px;
     }
 
+    .main-globalNav-searchInputContainer svg {
+      width: 16px;
+      height: 16px;
+    }
+
     .main-globalNav-browseButtonWrapper {
       border-inline-start-color: var(--w-divider);
+    }
+
+    /* Account: round 28px picture, no card. Spotify 1.3 renders it as a 48px square button
+       (user-widget-link), which showed a grey square around the picture. */
+    [data-testid="user-widget-link"] {
+      width: 32px !important;
+      min-width: 32px;
+      height: 32px !important;
+      min-height: 32px;
+      padding: 2px !important;
+      border: none !important;
+      border-radius: 50% !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+
+      &:hover,
+      &:focus-visible {
+        background-color: var(--w-subtle-hover) !important;
+      }
     }
 
     /* Account: round 28px picture, no card */
@@ -299,7 +371,9 @@ html[dir="rtl"] #lucid-caption-buttons {
   flex-direction: row-reverse;
 }
 
-body[theme="dark"] #lucid-caption-buttons {
+/* setCaptionButtons.ts adds .lucid-on-dark from the colour under the buttons (dark theme, or a dark
+   view such as full screen lyrics covering the window). */
+#lucid-caption-buttons.lucid-on-dark {
   --caption-fg: #ffffff;
   --caption-fg-inactive: rgba(255, 255, 255, 0.3628);
   --caption-hover: rgba(255, 255, 255, 0.0605);
@@ -317,4 +391,128 @@ body.lucid-window-inactive #lucid-caption-buttons .lucid-caption-button:not(:hov
 /* The brightness backdrop only exists to offset Spotify's dark native buttons. */
 body.lucid-caption-buttons .transparent-controls {
   display: none;
+}
+
+/* ---------- App menu (stands in for Spotify's native "..." while the WinUI buttons are on) ---------- */
+body.lucid-caption-buttons .main-globalNav-historyButtonsSpacer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+#lucid-app-menu-button {
+  width: 40px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--w-text-secondary, rgba(0, 0, 0, 0.6063));
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets", sans-serif !important;
+  font-size: 16px;
+  line-height: 1;
+  cursor: default;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  transition: background-color 83ms linear;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--w-subtle-hover, rgba(0, 0, 0, 0.0373));
+    color: var(--w-text, rgba(0, 0, 0, 0.8956));
+  }
+
+  &:active {
+    background: var(--w-subtle-press, rgba(0, 0, 0, 0.0241));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--w-text, rgba(0, 0, 0, 0.8956));
+    outline-offset: -2px;
+  }
+}
+
+#lucid-app-menu {
+  --menu-fg: rgba(0, 0, 0, 0.8956);
+  --menu-hover: rgba(0, 0, 0, 0.0373);
+  --menu-press: rgba(0, 0, 0, 0.0241);
+  --menu-divider: rgba(0, 0, 0, 0.0803);
+
+  position: fixed;
+  z-index: 2147483646;
+  min-width: 200px;
+  padding: 2px 0;
+  border: 1px solid rgba(0, 0, 0, 0.0578);
+  border-radius: 8px;
+  background: #f9f9f9;
+  color: var(--menu-fg);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+  font-size: 14px;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+  animation: lucid-flyout-in 167ms cubic-bezier(0, 0, 0, 1);
+
+  .lucid-app-menu-item {
+    display: flex;
+    align-items: center;
+    width: calc(100% - 8px);
+    min-height: 32px;
+    margin: 2px 4px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: default;
+    transition: background-color 83ms linear;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--menu-hover);
+    }
+
+    &:active {
+      background: var(--menu-press);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--menu-fg);
+      outline-offset: -2px;
+    }
+  }
+
+  .lucid-app-menu-separator {
+    height: 1px;
+    margin: 2px 0;
+    background: var(--menu-divider);
+  }
+}
+
+:root[theme="dark"] #lucid-app-menu {
+  --menu-fg: #ffffff;
+  --menu-hover: rgba(255, 255, 255, 0.0605);
+  --menu-press: rgba(255, 255, 255, 0.0419);
+  --menu-divider: rgba(255, 255, 255, 0.0837);
+
+  border-color: rgba(0, 0, 0, 0.2);
+  background: #2c2c2c;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.26);
+}
+
+@keyframes lucid-flyout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
