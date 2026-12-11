@@ -1,3 +1,4 @@
+import setControls, { updateTitlebarHeight } from "@/features/setControls.ts";
 import appStore from "@/store/appStore.ts";
 import { isWindows } from "@/utils/platform.ts";
 import { showNotification } from "@/utils/showNotification.tsx";
@@ -19,6 +20,11 @@ const WINDOW_STATE_SERVICE = "spotify.desktop.window_state_esperanto.proto.Deskt
 const STATE = { NORMAL: 1, MAXIMIZED: 2, MINIMIZED: 3, HIDDEN: 4 } as const;
 const VERIFY_DELAY_MS = 450;
 const CALL_TIMEOUT_MS = 1500;
+/**
+ * Spotify keeps hit-testing its hidden buttons inside the titlebar height, so the mouse never
+ * reached ours there (hover only showed below that line). While ours are on, that strip is 1px.
+ */
+const NATIVE_HIDDEN_HEIGHT = 1;
 
 type Transport = {
   callSingle: (request: { service: string; method: string; payload: Uint8Array }) => Promise<unknown>;
@@ -155,6 +161,25 @@ async function refreshMaximizeGlyph() {
   }
 }
 
+let reassertTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Spotify can bring its buttons back after a resize or state change, so hide them again. */
+async function reassertNativeHidden() {
+  if (!active) return;
+  await updateTitlebarHeight(NATIVE_HIDDEN_HEIGHT);
+  try {
+    await setNativeButtonsVisible(false);
+  } catch (error) {
+    console.debug("[Lucid] could not re-hide Spotify's window buttons", error);
+  }
+}
+
+function onResize() {
+  refreshMaximizeGlyph();
+  clearTimeout(reassertTimer);
+  reassertTimer = setTimeout(reassertNativeHidden, 250);
+}
+
 function onFocusChange() {
   document.body.classList.toggle("lucid-window-inactive", !document.hasFocus());
 }
@@ -195,7 +220,7 @@ function mountButtons() {
 
   container.append(minimize, maximizeButton, close);
   document.body.appendChild(container);
-  window.addEventListener("resize", refreshMaximizeGlyph);
+  window.addEventListener("resize", onResize);
   window.addEventListener("focus", onFocusChange);
   window.addEventListener("blur", onFocusChange);
   onFocusChange();
@@ -205,7 +230,8 @@ function unmountButtons() {
   container?.remove();
   container = null;
   maximizeButton = null;
-  window.removeEventListener("resize", refreshMaximizeGlyph);
+  window.removeEventListener("resize", onResize);
+  clearTimeout(reassertTimer);
   window.removeEventListener("focus", onFocusChange);
   window.removeEventListener("blur", onFocusChange);
   document.body.classList.remove("lucid-window-inactive");
@@ -243,10 +269,13 @@ async function enable() {
   const state = await getWindowState(); // throws when the service is missing
   if (!state) throw new Error("window state unavailable");
   mountButtons();
+  await updateTitlebarHeight(NATIVE_HIDDEN_HEIGHT);
   await setNativeButtonsVisible(false);
   active = true;
   document.body.classList.add("lucid-caption-buttons");
   updateMaximizeGlyph(state);
+  // Startup code may still send its own titlebar height after this, so check again shortly.
+  setTimeout(reassertNativeHidden, 1500);
 }
 
 async function disable() {
@@ -260,13 +289,15 @@ async function disable() {
     } catch (error) {
       console.warn("[Lucid] could not restore Spotify's window buttons", error);
     }
+    setControls(); // puts back the user's Window Control Height and the backdrop
   }
 }
 
 function fallBack(reason: string) {
   console.warn(`[Lucid] WinUI window buttons turned off: ${reason}`);
-  disable();
+  // Turn the setting off first: setControls only restores Spotify's titlebar once it is off.
   appStore.getState().setUIPreferences({ winuiCaptionButtons: false });
+  disable();
   showNotification({
     id: "lucid-caption-fallback",
     message: "Spotify did not accept the WinUI window buttons, so its own buttons are back.",

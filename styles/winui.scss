@@ -6,6 +6,12 @@
 
 body.lucid-winui {
   --lucid-caption-height: calc(32px + var(--panel-gap, 8px) * 2);
+  /* Spotify's round buttons (card play buttons, "Show less") came out as 12px squares. */
+  --encore-border-radius-rounded: 9999px;
+  /* Lucid animated "all" over 225ms ease-in-out, so every hover lagged and layout changes
+     animated. WinUI fades fills in 83ms and does not animate size. */
+  --default-transition: background-color 83ms linear, color 83ms linear, border-color 83ms linear,
+    opacity 83ms linear, box-shadow 83ms linear;
   --w-text: rgba(0, 0, 0, 0.8956);
   --w-text-secondary: rgba(0, 0, 0, 0.6063);
   --w-subtle-hover: rgba(0, 0, 0, 0.0373);
@@ -47,21 +53,42 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
     border-radius: 8px;
   }
 
-  /* ---------- Right sidebar: 48px header like the top bar, content right under it ---------- */
-  .main-nowPlayingView-headerContainer,
-  .W3E0IT3_STcazjTeyOJa {
-    height: 48px;
+  /* ---------- Right sidebar: 48px header like the top bar, cover 8px under it ----------
+     Spotify already clears its absolute header with a 48px margin on the now playing widget;
+     Lucid's extra 4rem panel padding doubled the gap. */
+  #Desktop_PanelContainer_Id .main-nowPlayingView-headerContainerV2 {
+    padding-block: 8px;
   }
 
-  .MZyYJf3i00YTL4FP,
-  .cZCuJDjrGA2QMXja_Sua,
-  #Desktop_PanelContainer_Id .TTFxRrS2YiMVvf3ed8gm,
   #Desktop_PanelContainer_Id .main-nowPlayingView-panel {
-    padding-top: 48px;
+    padding-top: 8px;
   }
 
-  .zAvxP9ntNk6SsomFXWUv {
-    margin-top: 0;
+  #Desktop_PanelContainer_Id .main-nowPlayingView-mainContainerV2 > .os-scrollbar-vertical {
+    top: 48px !important;
+  }
+
+  /* ---------- Context menus: WinUI flyout shape ---------- */
+  .wlb3dYO07PZuYfmNfmkS,
+  .DquSH3YjnaIIXMZiOvwA,
+  .main-contextMenu-menu,
+  #context-menu > form,
+  #context-menu > [role="menu"],
+  .jHt3xA6ovwVKkMJKqOhO,
+  .main-contextMenu-tippy {
+    border-radius: 8px;
+  }
+
+  .main-contextMenu-menuItemButton,
+  .niXChlbt7kxslMUdfwu9 {
+    border-radius: 4px;
+  }
+
+  /* ---------- "Playing on <device>": compact, and the library list can scroll past it ---------- */
+  .main-connectBar-connectBar {
+    --height: 28px;
+    border-radius: 4px;
+    font-size: 13px;
   }
 
   /* ---------- Top bar: 48px tall, 32px controls ---------- */
@@ -189,6 +216,21 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
       border-radius: 50% !important;
     }
   }
+}
+
+body.lucid-winui:has(.main-connectBar-connectBar)
+  #Desktop_LeftSidebar_Id
+  [data-overlayscrollbars-viewport*="overflowYScroll"] {
+  padding-bottom: 40px;
+}
+
+/* ---------- Performance: a blur over a flat colour changes nothing but costs every frame ----------
+   With a solid background, drop the full-panel backdrop blurs (library panel, cinema view).
+   Sticky headers, menus and the player keep theirs: content scrolls under those. */
+html.lucid-bg-solid body.lucid-winui:not(.library-auto-hide) .Root__nav-bar,
+html.lucid-bg-solid body.lucid-winui .Root__cinema-view div[data-overlayscrollbars-initialize] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 
 /* ---------- WinUI caption buttons (any theme, see setCaptionButtons.ts) ---------- */

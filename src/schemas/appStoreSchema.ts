@@ -12,6 +12,10 @@ export const ColorStateSchema = z.object({
   accentColor: z.string(),
   isTinted: z.boolean(),
   isDark: z.boolean(),
+  // Was missing, so importing a config silently reset Color Scheme Style to Tonal Spot.
+  schemeVariant: z
+    .enum(["tonalSpot", "fidelity", "vibrant", "expressive", "neutral", "monochrome", "content"])
+    .optional(),
 });
 
 export const BodyClassStateSchema = z.object({

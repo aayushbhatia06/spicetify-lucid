@@ -332,4 +332,79 @@ main.T0fKO6B7LQSCE_VaSM1P > section {
     color: #fff;
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
   }
+
+  /* Lyrics card: keep the lyrics colour behind the lyrics in every state (expanded showed the
+     light panel colour behind white text). */
+  [data-testid="lyrics-npv-section"] {
+    background-color: var(--lyrics-color-background, var(--section-background-base)) !important;
+  }
+
+  /* Text over photos (radio and promo cards, buttons on artwork): Spotify's over-media colours,
+     which Lucid's light text colours were overriding. */
+  .encore-over-media-set,
+  .encore-over-media-set .encore-base-set {
+    color-scheme: dark;
+    --background-base: #0000008a;
+    --background-highlight: #00000094;
+    --background-press: #000000ad;
+    --background-elevated-base: #00000094;
+    --background-elevated-highlight: #00000094;
+    --background-elevated-press: #000000ad;
+    --background-tinted-base: #0000008a;
+    --background-tinted-highlight: #0000008a;
+    --background-tinted-press: #0000008a;
+    --text-base: #fff;
+    --text-subdued: rgba(255, 255, 255, 0.72);
+    --text-bright-accent: #fff;
+    --essential-base: #fff;
+    --essential-subdued: #fff;
+    --essential-bright-accent: #fff;
+    --decorative-base: #fff;
+    --decorative-subdued: #ffffff21;
+  }
+
+  /* Context menus: Spotify's menu animation stops the backdrop blur from working, so the
+     "acrylic" showed the page through it unblurred. WinUI's no-blur fallback is solid #f9f9f9. */
+  .wlb3dYO07PZuYfmNfmkS,
+  .DquSH3YjnaIIXMZiOvwA,
+  .main-contextMenu-menu,
+  #context-menu > form,
+  #context-menu > [role="menu"],
+  .jHt3xA6ovwVKkMJKqOhO,
+  .main-contextMenu-tippy {
+    background: #f9f9f9;
+    border: 1px solid rgba(0, 0, 0, 0.0578);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+  }
+
+  .main-contextMenu-menuItemButton:hover,
+  .main-contextMenu-menuItemButton[aria-expanded="true"] {
+    background-color: rgba(0, 0, 0, 0.0373);
+  }
+
+  /* An item whose submenu is open drew a thick black focus ring after a mouse hover. */
+  .main-contextMenu-menuItemButton[aria-expanded="true"] {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Cinema view: Spotify paints a black 8px outline around it to hide the panels behind. */
+  .Root__cinema-view {
+    outline-color: var(--lucid-bg-color, #f3f3f3);
+  }
+
+  /* Cinema view sections sit on the album colour, so use dark glass with white text there. */
+  .Root__cinema-view .main-nowPlayingView-section:not([data-testid="lyrics-npv-section"]) {
+    background-color: rgba(0, 0, 0, 0.24) !important;
+    --text-base: #fff;
+    --text-subdued: rgba(255, 255, 255, 0.72);
+    color: #fff;
+  }
+
+  /* The "..." app menu is drawn by Spotify itself in white, so give it a backing chip. */
+  .main-globalNav-historyButtonsSpacer {
+    background-color: rgba(0, 0, 0, 0.45);
+    border-radius: 4px;
+    outline: 4px solid rgba(0, 0, 0, 0.45);
+  }
 }

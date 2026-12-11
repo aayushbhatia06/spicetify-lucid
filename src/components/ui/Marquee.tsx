@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
+const MIN_SCROLL_DISTANCE = 12;
+
 type MarqueeProps = {
   children: React.ReactNode;
   className?: string;
@@ -24,7 +26,12 @@ const Marquee: React.FC<MarqueeProps> = ({ children, speed = 12, className = "" 
     if (!content) return;
 
     const distance = getDistance();
-    if (distance <= 0) return;
+    // A few pixels of overflow is not worth scrolling; it only leaves the first letter cut off.
+    if (distance <= MIN_SCROLL_DISTANCE) {
+      animationRef.current?.cancel();
+      animationRef.current = null;
+      return;
+    }
 
     const duration = Math.max((distance / speed) * 1000, 5000);
     const isRTL = getComputedStyle(content).direction === "rtl";
@@ -47,13 +54,20 @@ const Marquee: React.FC<MarqueeProps> = ({ children, speed = 12, className = "" 
     });
 
     animationRef.current = animation;
+    animation.onfinish = () => {
+      // Drop the held end frame so the text always rests at its start.
+      if (animationRef.current === animation) {
+        animation.cancel();
+        animationRef.current = null;
+      }
+    };
     if (isPaused.current) animation.pause();
   }, [speed]);
 
   useEffect(() => {
     const handleResize = () => {
       const distance = getDistance();
-      if (distance <= 0) {
+      if (distance <= MIN_SCROLL_DISTANCE) {
         animationRef.current?.cancel();
         animationRef.current = null;
       } else {
@@ -63,9 +77,20 @@ const Marquee: React.FC<MarqueeProps> = ({ children, speed = 12, className = "" 
 
     handleResize();
 
+    // Re-measure when the box changes size or a web font finishes loading; measuring only once
+    // with the fallback font left a stale scroll distance.
+    const observer = new ResizeObserver(() => handleResize());
+    if (containerRef.current) observer.observe(containerRef.current);
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) handleResize();
+    });
+
     window.addEventListener("resize", handleResize);
 
     return () => {
+      cancelled = true;
+      observer.disconnect();
       window.removeEventListener("resize", handleResize);
       animationRef.current?.cancel();
     };

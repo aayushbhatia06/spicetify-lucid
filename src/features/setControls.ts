@@ -53,7 +53,7 @@ html[dir="rtl"] .transparent-controls { left: 0; right: inherit; }
 
 // Each channel is tried on its own: newer Spotify builds reject the legacy Cosmos message, and
 // one rejection used to skip the rest, so the window-control backdrop was never mounted.
-async function updateTitlebarHeight(height: number) {
+export async function updateTitlebarHeight(height: number) {
   const msg = { height };
   const attempts: Array<() => Promise<unknown> | undefined> = [
     () => Spicetify?.Platform?.ControlMessageAPI?._updateUiClient?.updateTitlebarHeight(msg),
@@ -77,6 +77,10 @@ export default function setControls(
   height = appStore.getState().uiPreferences.windowControlHeight,
 ) {
   if (!isWindows()) return;
+  // With WinUI window buttons on, setCaptionButtons owns Spotify's titlebar: every height update
+  // makes Spotify show its own buttons again (this runs every 300ms after each resize), which is
+  // what doubled the buttons.
+  if (appStore.getState().uiPreferences.winuiCaptionButtons) return;
   updateTitlebarHeight(height).finally(() => mountTransparentWindowControls(height));
 }
 setControls();

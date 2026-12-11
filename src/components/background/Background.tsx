@@ -37,6 +37,15 @@ const Background: React.FC = () => {
     };
   }, [mode]);
 
+  // A solid background lets panels skip their backdrop blur (a blurred flat colour looks the
+  // same), and the colour is reused where Spotify paints black around the cinema view.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("lucid-bg-solid", mode === "solid");
+    if (mode === "solid" && color) root.style.setProperty("--lucid-bg-color", color);
+    else root.style.removeProperty("--lucid-bg-color");
+  }, [mode, color]);
+
   return (
     <div className="bg-wrapper">
       {mode === "animated" ? (
