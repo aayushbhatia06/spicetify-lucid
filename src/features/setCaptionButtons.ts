@@ -55,16 +55,53 @@ async function callWindowService(method: string, payload: Uint8Array = new Uint8
   return withTimeout(transport.callSingle({ service: WINDOW_STATE_SERVICE, method, payload }));
 }
 
-/** Decodes `{ state: int32 }` (field 1, varint). Returns 0 when absent or unreadable. */
+function toBytes(response: unknown): Uint8Array | null {
+  if (response instanceof ArrayBuffer) return new Uint8Array(response);
+  if (ArrayBuffer.isView(response)) {
+    return new Uint8Array(response.buffer, response.byteOffset, response.byteLength);
+  }
+  if (Array.isArray(response)) return Uint8Array.from(response);
+  return null;
+}
+
+/** Reads field 1 (the window state enum) from the protobuf reply. Returns 0 when absent. */
 function decodeState(response: unknown): number {
-  const bytes =
-    response instanceof Uint8Array
-      ? response
-      : response instanceof ArrayBuffer
-        ? new Uint8Array(response)
-        : null;
-  if (!bytes || bytes.length < 2 || bytes[0] !== 0x08) return 0;
-  return bytes[1];
+  const bytes = toBytes(response);
+  if (!bytes) return 0;
+  let pos = 0;
+  const readVarint = () => {
+    let value = 0;
+    let shift = 0;
+    while (pos < bytes.length) {
+      const byte = bytes[pos++];
+      value += (byte & 0x7f) * 2 ** shift;
+      if (byte < 0x80) return value;
+      shift += 7;
+    }
+    return value;
+  };
+  while (pos < bytes.length) {
+    const tag = readVarint();
+    const field = Math.floor(tag / 8);
+    const wireType = tag & 7;
+    if (wireType === 0) {
+      const value = readVarint();
+      if (field === 1) return value;
+    } else if (wireType === 2) pos += readVarint();
+    else if (wireType === 1) pos += 8;
+    else if (wireType === 5) pos += 4;
+    else return 0;
+  }
+  return 0;
+}
+
+/** Spotify fills in Platform after the theme starts, so wait for the window transport briefly. */
+async function waitForTransport(timeoutMs = 10000) {
+  const start = Date.now();
+  while (!getUpdateUiClient()?.transport?.callSingle || !getUpdateUiClient()?.setButtonsVisibility) {
+    if (Date.now() - start > timeoutMs) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 }
 
 async function getWindowState() {
@@ -244,6 +281,7 @@ export default async function setCaptionButtons(
   if (!isWindows()) return;
   if (!enabled) return disable();
   try {
+    await waitForTransport();
     await enable();
   } catch (error) {
     fallBack(`enable: ${String(error)}`);

@@ -5,6 +5,7 @@
    ========================================================================== */
 
 body.lucid-winui {
+  --lucid-caption-height: calc(32px + var(--panel-gap, 8px) * 2);
   --w-text: rgba(0, 0, 0, 0.8956);
   --w-text-secondary: rgba(0, 0, 0, 0.6063);
   --w-subtle-hover: rgba(0, 0, 0, 0.0373);
@@ -44,6 +45,23 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
   .Root__nav-bar,
   .Root__main-view {
     border-radius: 8px;
+  }
+
+  /* ---------- Right sidebar: 48px header like the top bar, content right under it ---------- */
+  .main-nowPlayingView-headerContainer,
+  .W3E0IT3_STcazjTeyOJa {
+    height: 48px;
+  }
+
+  .MZyYJf3i00YTL4FP,
+  .cZCuJDjrGA2QMXja_Sua,
+  #Desktop_PanelContainer_Id .TTFxRrS2YiMVvf3ed8gm,
+  #Desktop_PanelContainer_Id .main-nowPlayingView-panel {
+    padding-top: 48px;
+  }
+
+  .zAvxP9ntNk6SsomFXWUv {
+    margin-top: 0;
   }
 
   /* ---------- Top bar: 48px tall, 32px controls ---------- */
@@ -133,12 +151,8 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
       box-shadow: inset 0 -1px 0 var(--w-accent) !important;
     }
 
-    .main-globalNav-searchInputContainer > :first-child,
-    .main-globalNav-searchInputContainer > :last-child {
-      inset-block: 0;
-      max-height: 32px;
-      align-items: center;
-    }
+    /* The search and browse icons are centred by Spotify (top: 50% + translateY(-50%)), so they
+       follow the 32px box on their own. Setting their top or bottom here pushed them half out. */
 
     .main-globalNav-searchInputContainer button {
       max-height: 32px;
@@ -189,7 +203,8 @@ body.lucid-winui:not(#\#):not(#\#):not(#\#) {
   right: 0;
   z-index: 2147483647;
   display: flex;
-  height: calc(32px * var(--inverse-zoom, 1));
+  /* WinUI caption buttons are 32px in a standard title bar and fill a tall (48px) one. */
+  height: calc(var(--lucid-caption-height, 32px) * var(--inverse-zoom, 1));
   -webkit-app-region: no-drag;
   app-region: no-drag;
   pointer-events: auto;

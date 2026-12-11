@@ -304,4 +304,32 @@ main.T0fKO6B7LQSCE_VaSM1P > section {
     border: 1px solid rgba(0, 0, 0, 0.0578);
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.14);
   }
+
+  /* Next song card: its backdrop was dimmed to 60% (the dark mode default), which turned it grey. */
+  .next-playing-card {
+    background: rgba(252, 252, 252, 0.85);
+    border: 1px solid rgba(0, 0, 0, 0.0578);
+
+    &:before {
+      -webkit-backdrop-filter: blur(30px) saturate(1.25);
+      backdrop-filter: blur(30px) saturate(1.25);
+    }
+
+    &.floating {
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.14);
+    }
+  }
+
+  /* Lyrics card: the "Lyrics preview" title used the page text colour (dark) on the lyrics colour. */
+  [data-testid="lyrics-npv-section"] .main-nowPlayingView-sectionHeader {
+    --text-base: var(--lyrics-color-active);
+    color: var(--lyrics-color-active);
+  }
+
+  /* Artist card with a full photo: the "About the artist" title was dark text on the photo. */
+  .main-nowPlayingView-section [style*="background-image"] .main-nowPlayingView-sectionHeader {
+    --text-base: #fff;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  }
 }
